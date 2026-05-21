@@ -300,7 +300,8 @@
             }:
             let
               networkingInterfaces = builtins.attrNames config.networking.interfaces;
-              defaultVirtualHost = config.services.nginx.virtualHosts."${config.networking.fqdn}";
+              serverHost = if settings.host != null then settings.host else config.networking.fqdn;
+              defaultVirtualHost = config.services.nginx.virtualHosts."${serverHost}";
               useSSL = defaultVirtualHost.addSSL || defaultVirtualHost.forceSSL || defaultVirtualHost.onlySSL;
             in
             {
@@ -360,7 +361,7 @@
                   ln -s "$CREDENTIALS_DIRECTORY" /run/nginx/credentials
                 '';
 
-                virtualHosts."${config.networking.fqdn}".locations = {
+                virtualHosts."${serverHost}".locations = {
                   "/mimir/" = {
                     basicAuthFile = "/run/nginx/credentials/mimir-auth-htpasswd";
                     proxyPass = "http://127.0.0.1:${builtins.toString config.services.mimir.configuration.server.http_listen_port}${config.services.mimir.configuration.server.http_path_prefix}/";
@@ -500,12 +501,12 @@
                     admin_password = "$__file{/run/credentials/grafana.service/grafana-admin-password}";
                     secret_key = "$__file{/run/credentials/grafana.service/grafana-secret-key}";
                     cookie_secure = useSSL;
-                    csrf_trusted_origins = config.networking.fqdn;
+                    csrf_trusted_origins = serverHost;
                   };
 
                   server = {
-                    domain = config.networking.fqdn;
-                    root_url = "http" + lib.optionalString useSSL "s" + "://${config.networking.fqdn}/grafana/";
+                    domain = serverHost;
+                    root_url = "http" + lib.optionalString useSSL "s" + "://${serverHost}/grafana/";
                   };
 
                   snapshots = {
