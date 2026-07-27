@@ -432,6 +432,12 @@
                 };
               };
 
+              # Since mimir service depends on networkInterfaces
+              systemd.services.mimir = {
+                wants = [ "network-online.target" ];
+                after = [ "network-online.target" ];
+              };
+
               services.loki = {
                 enable = true;
 
